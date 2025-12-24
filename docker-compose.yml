@@ -1,0 +1,20 @@
+services:
+  jina-embeddings:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fazlim9929/jina-embeddings:0.0.1
+    container_name: jina-embeddings
+    ports:
+      - "9002:8000"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f 127.0.0.1:8000/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    runtime: nvidia
