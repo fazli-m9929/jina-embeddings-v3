@@ -25,11 +25,15 @@ RUN chmod +x /install-uv.sh \
     && rm /install-uv.sh
 ENV PATH="/root/.local/bin:$PATH"
 
+
 # Copy only dependency files (cache-friendly)
 COPY pyproject.toml uv.lock .python-version ./
 
 # Install Python dependencies
 RUN uv sync --frozen --no-dev
+
+# Activate venv automatically
+ENV PATH="/app/.venv/bin:$PATH"
 
 # Copy app code
 COPY . .

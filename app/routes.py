@@ -7,11 +7,11 @@ from os import path
 router = APIRouter()
 pool = EmbeddingPool()
 
-@router.get("/v1/health")
+@router.get("/api/v1/health")
 async def health():
     return {"status": "ok"}
 
-@router.get("/v1/models")
+@router.get("/api/v1/models")
 async def get_models():
     return {
         "object": "list",
@@ -20,7 +20,7 @@ async def get_models():
         ]
     }
 
-@router.post("/v1/embeddings", response_model=EmbeddingResponce)
+@router.post("/api/v1/embeddings", response_model=EmbeddingResponce)
 async def cleate_embeddings(req: EmbeddingRequest):
     
     # Prepare keywargs arguments for model.encode()
