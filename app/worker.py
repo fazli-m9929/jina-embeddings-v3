@@ -18,7 +18,7 @@ class _EmbeddingJob:
 
 class EmbeddingWorker:
     """
-    A singleton embedding worker that rns a model on specific device.
+    A singleton embedding worker that runs a model on specific device.
     Each worker loads model on cpu or specific gpu, has a private job queue and 
     runs a background thread to process jobs.  
     """

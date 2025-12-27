@@ -1,7 +1,6 @@
 from pydantic_settings import BaseSettings
 from pydantic import ConfigDict
 from pathlib import Path
-import os
 
 class Settings(BaseSettings):
     """

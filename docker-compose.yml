@@ -3,8 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: fazlim9929/jina-embeddings-v3:0.0.1
-    container_name: jina-embeddings
+    image: fazlim9929/jina-embeddings-v3:1.0.0
+    container_name: jina-embeddings-v3
     ports:
       - "9002:8000"
     environment:
