@@ -1,16 +1,16 @@
 # Embedding API Microservice
 
-This microservice provides a REST API for generating embeddings using the `jina-embeddings-v3` model (or other Hugging Face models). It is designed to be **OpenAI API compatible**, allowing easy integration into existing pipelines.
+This service provides a REST API for generating embeddings using the `jina-embeddings-v3` model (or other Hugging Face models). It is designed to be **OpenAI API compatible**, allowing easy integration into existing pipelines.
 
 ---
 
 ## Features
 
-* Exposes `/v1/embeddings` endpoint similar to OpenAI.
+* Exposes `/api/v1/embeddings` endpoint similar to OpenAI.
 * Supports optional parameters like `task`, `truncate`, `dimensions`, and `embedding_type` (default: float array, base64 supported).
 * Implements a queue + worker system for safe, batched model inference.
-* Health check endpoint (`/v1/health`).
-* Model discovery endpoint (`/v1/models`).
+* Health check endpoint (`/api/v1/health`).
+* Model discovery endpoint (`/api/v1/models`).
 * Dockerized with healthcheck support.
 
 ---
@@ -20,7 +20,7 @@ This microservice provides a REST API for generating embeddings using the `jina-
 ### Health Check
 
 ```http
-GET /v1/health
+GET /api/v1/health
 ```
 
 **Response:**
@@ -32,7 +32,7 @@ GET /v1/health
 ### Models
 
 ```http
-GET /v1/models
+GET /api/v1/models
 ```
 
 **Response:**
@@ -42,7 +42,7 @@ GET /v1/models
 {
     "object": "list",
     "data": [
-        {"id": ["jina-embeddings-v3"], "object": "model"}
+        {"id": ["jinaai/jina-embeddings-v3"], "object": "model"}
     ]
 }
 ```
@@ -50,7 +50,7 @@ GET /v1/models
 ### Embeddings
 
 ```http
-POST /v1/embeddings
+POST /api/v1/embeddings
 ```
 
 **Request:**
@@ -119,8 +119,6 @@ REQUIRE_AUTH=False
 AUTH_TOKEN=dummy
 MAX_QUEUE_SIZE=32
 THREAD_NUM=2
-MODEL_PATH=./models/jina-embeddings-v3
-XLM_PATH=./models/xlm-roberta-flash-implementation
 ```
 
 ---
@@ -137,13 +135,13 @@ docker compose build
 docker compose up -d
 ```
 
-You can test it by sending a POST request to `http://localhost:port/query`.
+You can test it by sending a POST request to `http://localhost:port/api/v1/embeddings`.
 
 
 ### Test with Curl
 
 ```bash
-curl -X POST http://localhost:8000/v1/embeddings \
+curl -X POST http://localhost:8000/api/v1/embeddings \
   -H "Content-Type: application/json" \
   -d '{"model": "jina-embeddings-v3", "input": ["Hello, world!"]}'
 ```
@@ -154,9 +152,9 @@ The container waits 30s before health checks begin:
 
 ```yaml
 healthcheck:
-  test: ["CMD-SHELL", "curl -f http://localhost:8000/v1/health || exit 1"]
-  interval: 10s
-  timeout: 5s
+  test: ["CMD-SHELL", "curl -f http://localhost:8000/api/v1/health || exit 1"]
+  interval: 300s
+  timeout: 30s
   retries: 3
   start_period: 30s
 ```

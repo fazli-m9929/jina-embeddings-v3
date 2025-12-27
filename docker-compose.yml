@@ -1,9 +1,9 @@
 services:
-  jina-embeddings:
+  jina-embeddings-v3:
     build:
       context: .
       dockerfile: Dockerfile
-    image: fazlim9929/jina-embeddings:0.0.1
+    image: fazlim9929/jina-embeddings-v3:0.0.1
     container_name: jina-embeddings
     ports:
       - "9002:8000"
@@ -12,9 +12,9 @@ services:
     env_file:
       - .env
     healthcheck:
-      test: ["CMD-SHELL", "curl -f 127.0.0.1:8000/v1/health || exit 1"]
-      interval: 10s
-      timeout: 5s
+      test: ["CMD-SHELL", "curl -f 127.0.0.1:8000/api/v1/health || exit 1"]
+      interval: 300s
+      timeout: 30s
       retries: 3
       start_period: 30s
     runtime: nvidia

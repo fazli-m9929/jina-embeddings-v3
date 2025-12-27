@@ -11,3 +11,4 @@ app/__pycache__
 *.egg-info
 tests/
 .git
+README.md
