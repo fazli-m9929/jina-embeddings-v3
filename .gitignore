@@ -9,3 +9,7 @@ wheels/
 # Virtual environments
 .venv
 models/
+
+# Env files
+*.env
+env
