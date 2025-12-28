@@ -100,7 +100,9 @@ jina_embeddings/
 │   └── xlm-roberta-flash-implementation
 ├── tests/
 │   └── test_api.py                         # Pytest tests for endpoints
-├── requirements.txt
+├── uv.lock
+├── pyproject.toml
+├── .python-version
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .env
@@ -172,7 +174,7 @@ docker ps
 Run all tests using pytest:
 
 ```bash
-PYTHONPATH=$(pwd) pytest -v
+PYTHONPATH=$(pwd) pytest tests/test.py
 ```
 
 ---
