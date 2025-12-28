@@ -17,7 +17,7 @@ This service provides a REST API for generating embeddings using the `jina-embed
 
 ## Endpoints
 
-### Health Check
+### Health Check API
 
 ```http
 GET /api/v1/health
@@ -86,7 +86,7 @@ POST /api/v1/embeddings
 
 ## Project Structure
 
-```
+```txt
 jina_embeddings/
 ├── app/
 │   ├── __init__.py
@@ -127,7 +127,6 @@ THREAD_NUM=2
 
 ## Build and Run (Docker Compose)
 
-
 ```bash
 
 # Build the image with a custom tag
@@ -138,7 +137,6 @@ docker compose up -d
 ```
 
 You can test it by sending a POST request to `http://localhost:port/api/v1/embeddings`.
-
 
 ### Test with Curl
 
