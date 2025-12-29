@@ -87,7 +87,7 @@ POST /api/v1/embeddings
 ## Project Structure
 
 ```txt
-jina_embeddings/
+jina_embeddings-v3/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py                             # FastAPI app entry
@@ -95,9 +95,6 @@ jina_embeddings/
 │   ├── routes.py                           # Router endpoints
 │   ├── models.py                           # Pydantic request/response schemas
 │   └── config.py                           # App settings
-├── models/
-│   ├── jina-embeddings-v3                  # jina-embeddings-v3 models (modified for local use)
-│   └── xlm-roberta-flash-implementation
 ├── tests/
 │   └── test_api.py                         # Pytest tests for endpoints
 ├── uv.lock
