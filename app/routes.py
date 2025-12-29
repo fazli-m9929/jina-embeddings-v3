@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from .models import EmbeddingRequest, EmbeddingResponce, EmbeddingDatum
 from .worker import EmbeddingPool
 from .config import settings
+import asyncio
 from os import path
 
 router = APIRouter()
@@ -36,7 +37,7 @@ async def cleate_embeddings(req: EmbeddingRequest):
     
     # Submit the embedding job
     future = pool.submit(req.input, **kwargs)
-    embeddings = future.result()
+    embeddings = await asyncio.to_thread(future.result)
     
     data = [
         EmbeddingDatum(object="embedding", index=i, embedding=emb)
