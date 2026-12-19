@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-install-project
 
 # Keep the model in the image and reuse it across API-only changes.
-COPY app/__init__.py app/config.py app/prepare_model.py ./app/
+COPY app/__init__.py app/config.py app/model_loader.py app/prepare_model.py ./app/
 RUN uv run --no-sync python -m app.prepare_model
 
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 UV_OFFLINE=1 \

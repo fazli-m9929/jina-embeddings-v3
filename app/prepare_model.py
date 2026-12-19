@@ -16,13 +16,13 @@ def main():
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
-    from transformers import AutoModel, AutoTokenizer
-
-    options = dict(trust_remote_code=True, local_files_only=args.verify_only)
-    AutoTokenizer.from_pretrained(settings.MODEL, **options)
-    model = AutoModel.from_pretrained(settings.MODEL, use_safetensors=True, **options)
     if not args.verify_only:
-        del model
+        from transformers import AutoModel, AutoTokenizer
+
+        AutoTokenizer.from_pretrained(settings.MODEL, trust_remote_code=True)
+        AutoModel.from_pretrained(
+            settings.MODEL, trust_remote_code=True, use_safetensors=True
+        )
         subprocess.run(
             [sys.executable, "-m", "app.prepare_model", "--verify-only"], check=True
         )
@@ -30,7 +30,9 @@ def main():
 
     import numpy as np
 
-    model.eval()
+    from .model_loader import load_cached_model
+
+    model = load_cached_model()
     for task in ("retrieval.query", "retrieval.passage"):
         vectors = model.encode(sentences=["Local embedding test"], task=task, truncate_dim=512)
         if np.shape(vectors) != (1, 512) or not np.isfinite(vectors).all():

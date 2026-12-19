@@ -23,7 +23,7 @@ class EmbeddingWorker:
     runs a background thread to process jobs.  
     """
     def __init__(self, worker_idx: int):
-        from transformers import AutoModel
+        from .model_loader import load_cached_model
         from torch.cuda import device_count
 
         # Assign device: spread workers across GPUs (round-robin). 
@@ -34,11 +34,7 @@ class EmbeddingWorker:
             self.device = "cpu"
         
         # Load model on assigned device
-        self.model = AutoModel.from_pretrained(
-            settings.MODEL,
-            trust_remote_code=True,
-            local_files_only=True,
-        ).to(self.device)
+        self.model = load_cached_model().to(self.device)
         
         # Private queue + thread for this worker
         self._queue = Queue(maxsize=settings.MAX_QUEUE_SIZE)
