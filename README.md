@@ -1,113 +1,67 @@
-# Embedding API Microservice
+# Local Jina embeddings
 
-This service provides a REST API for generating embeddings using the `jina-embeddings-v3` model (or other Hugging Face models). It is designed to be **OpenAI API compatible**, allowing easy integration into existing pipelines.
+The service runs Jina v3 locally. Both `/v1` and `/api/v1` support
+`GET /health`, `GET /models` and `POST /embeddings`. Workers load the cached
+model on the first embedding request. Health checks report process availability.
 
----
+## Prepare and test the local model
 
-## Features
+From the repository root, run the following with internet access for the
+initial dependency and model downloads. The loader executes model code from
+Hugging Face using `trust_remote_code=True`. Use a model source you trust.
 
-* Exposes `/api/v1/embeddings` endpoint similar to OpenAI.
-* Supports optional parameters like `task`, `truncate`, `dimensions`, and `embedding_type` (default: float array, base64 supported).
-* Implements a queue + worker system for safe, batched model inference.
-* Health check endpoint (`/api/v1/health`).
-* Model discovery endpoint (`/api/v1/models`).
-* Dockerized with healthcheck support.
-
----
-
-## Endpoints
-
-### Health Check API
-
-```http
-GET /api/v1/health
+```bash
+uv sync --frozen
+uv run --frozen python -m app.prepare_model
 ```
 
-**Response:**
+This caches the safetensors weights, tokenizer, configuration and custom
+Python modules. A fresh process checks query and passage embeddings offline.
+Use the same user and Hugging Face cache for setup and inference. To recheck
+the cache and run the integration tests with one model copy:
 
-```json
-{"status": "ok"}
+```bash
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 THREAD_NUM=1
+uv run --frozen python -m app.prepare_model --verify-only
+uv run --with pytest python -m pytest -q tests/test.py
+uv run --frozen python -m uvicorn app.main:app --port 9002
 ```
 
-### Models
+Docker builds run the same preparation step inside the image. The container
+uses its own cache and starts with Hugging Face offline mode enabled.
 
-```http
-GET /api/v1/models
+## OpenAI Python SDK
+
+Install `openai` in the client environment. The SDK requires a placeholder
+key. All embedding requests go to the local Compose service.
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:9002/v1", api_key="local")
+
+def embed(text, task):
+    return client.embeddings.create(
+        model="jina-embeddings-v3",
+        input=text,
+        dimensions=512,
+        extra_body={"task": task, "truncate": True},
+    ).data[0].embedding
+
+query = embed("Where is Berlin?", "retrieval.query")
+passage = embed("Berlin is in Germany.", "retrieval.passage")
 ```
 
-**Response:**
-
-```json
-
-{
-    "object": "list",
-    "data": [
-        {"id": ["jinaai/jina-embeddings-v3"], "object": "model"}
-    ]
-}
-```
-
-### Embeddings
-
-```http
-POST /api/v1/embeddings
-```
-
-**Request:**
-
-```json
-{
-  "model": "jina-embeddings-v3",
-  "input": ["Hello, world!"],
-  "task": "retrieval.query",    // optional
-  "truncate": true,             // optional
-  "dimensions": 1024,           // optional
-  "embedding_type": "base64"    // optional
-}
-```
-
-**Response:**
-
-```json
-{
-  "model": "jina-embeddings-v3",
-  "object": "list",
-  "data": [
-    {
-      "object": "embedding",
-      "index": 0,
-      "embedding": [0.0167, 0.1064, 0.0391, ...] // or base64 encoded string
-    }
-  ]
-}
-```
-
----
-
-## Project Structure
-
-```txt
-jina_embeddings-v3/
-├── app/
-│   ├── __init__.py
-│   ├── main.py                             # FastAPI app entry
-│   ├── worker.py                           # Embedding worker w/ queue
-│   ├── routes.py                           # Router endpoints
-│   ├── models.py                           # Pydantic request/response schemas
-│   └── config.py                           # App settings
-├── tests/
-│   └── test_api.py                         # Pytest tests for endpoints
-├── uv.lock
-├── pyproject.toml
-├── .python-version
-├── Dockerfile
-├── docker-compose.yml
-├── .env
-├── .env.example
-└── README.md
-```
-
----
+* Use the configured local model ID or its short name. Other IDs return 404.
+* Send a string or a list of strings. OpenAI token IDs are unsupported because
+  Jina uses its own tokenizer. The optional `user` field is accepted and ignored.
+* Set `encoding_format` to `float` (default) or `base64` and optionally specify
+  `dimensions` from 1 to 1024. Responses include token usage and ordered vectors.
+* Jina tasks include `retrieval.query`, `retrieval.passage`, `classification`,
+  `separation` and `text-matching`. In raw JSON, put `task` and `truncate`
+  directly in the request body.
+* Existing callers can still use `dimentions` and `embedding_type`
+  (`float32` or `base64`).
 
 ## Environment Variables
 
@@ -133,12 +87,12 @@ docker compose build
 docker compose up -d
 ```
 
-You can test it by sending a POST request to `http://localhost:port/api/v1/embeddings`.
+You can test it by sending a POST request to `http://localhost:9002/api/v1/embeddings`.
 
 ### Test with Curl
 
 ```bash
-curl -X POST http://localhost:8000/api/v1/embeddings \
+curl -X POST http://localhost:9002/api/v1/embeddings \
   -H "Content-Type: application/json" \
   -d '{"model": "jina-embeddings-v3", "input": ["Hello, world!"]}'
 ```
@@ -149,7 +103,7 @@ The container waits 30s before health checks begin:
 
 ```yaml
 healthcheck:
-  test: ["CMD-SHELL", "curl -f http://localhost:8000/api/v1/health || exit 1"]
+  test: ["CMD-SHELL", "curl -f http://localhost:9002/api/v1/health || exit 1"]
   interval: 300s
   timeout: 30s
   retries: 3
@@ -166,13 +120,10 @@ docker ps
 
 ## Testing
 
-Run all tests using pytest:
-
-```bash
-PYTHONPATH=$(pwd) pytest tests/test.py
-```
-
----
+Run SDK and API tests with a simulated encoder using
+`uv run --with pytest --with openai python -m pytest tests/test_embeddings.py`.
+With the local model cached, run the integration tests using
+`uv run --with pytest python -m pytest tests/test.py`.
 
 ## License
 

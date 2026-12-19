@@ -1,68 +1,53 @@
-from pydantic import BaseModel, ConfigDict, field_validator
-from typing import List, Optional, Literal
+from typing import Annotated, Literal
 
-# OpenAI/Jina compatable request
-EmbeddingTask = Optional[
-    Literal[
-        "retrieval.query",
-        "retrieval.passage",
-        "separation",
-        "classification",
-        "text-matching",
-    ]
-]
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-EmbeddingType = Optional[
-    Literal[
-        "float32",
-        "base64",
-    ]
-]
+Text = Annotated[str, Field(min_length=1)]
 
-DimentionsType = Optional[
-    Literal[32, 64, 128, 256, 512, 768, 1024]
-]
 
 class EmbeddingRequest(BaseModel):
-    """
-    Mirrors docstring for EmbeddingRequests.
-    """
-    model: str
-    input: List[str]
-    task: EmbeddingTask = None
-    truncate: Optional[bool] = None
-    dimentions: DimentionsType = None
-    embedding_type: EmbeddingType = None
-    
-    model_config = ConfigDict(
-        json_schema_extra = {
-            "example": {
-                "model": "jina-embeddings-v3",
-                "input": ["What is the weather in Berlin today?"]
-            }
-        }
-    )
-    
-    @field_validator("input")
-    @classmethod
-    def non_empty_inputs(cls, v: List[str]) -> List[str]:
-        if not v:
-            raise ValueError("input must be a non empty list of strings")
-        return v
-    
-    @field_validator("model")
-    @classmethod
-    def non_none_model(cls, v: str) -> str:
-        if not v:
-            raise ValueError("model must be a a valid string like jina-embeddings-v3")
-        return v
+    model_config = ConfigDict(extra="forbid")
+    model: Text
+    input: Text | list[Text] = Field(min_length=1)
+    dimensions: int | None = Field(default=None, gt=0, le=1024, strict=True)
+    encoding_format: Literal["float", "base64"] | None = None
+    user: str | None = None
+
+    task: Literal[
+        "retrieval.query", "retrieval.passage", "separation",
+        "classification", "text-matching",
+    ] | None = None
+    truncate: bool | None = None
+    dimentions: int | None = Field(default=None, gt=0, le=1024, strict=True)
+    embedding_type: Literal["float32", "base64"] | None = None
+
+    @model_validator(mode="after")
+    def normalize_legacy_fields(self):
+        if self.dimentions is not None:
+            if self.dimensions not in (None, self.dimentions):
+                raise ValueError("Conflicting dimensions and dimentions")
+            self.dimensions = self.dimentions
+        if self.embedding_type:
+            encoding = "float" if self.embedding_type == "float32" else "base64"
+            if self.encoding_format not in (None, encoding):
+                raise ValueError("Conflicting encoding_format and embedding_type")
+            self.encoding_format = encoding
+        return self
+
 
 class EmbeddingDatum(BaseModel):
     object: Literal["embedding"] = "embedding"
     index: int
-    embedding: List[float] | str
+    embedding: list[float] | str
 
-class EmbeddingResponce(BaseModel):
+
+class Usage(BaseModel):
+    prompt_tokens: int
+    total_tokens: int
+
+
+class EmbeddingResponse(BaseModel):
     model: str
     object: Literal["list"] = "list"
-    data: List[EmbeddingDatum]
+    data: list[EmbeddingDatum]
+    usage: Usage

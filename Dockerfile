@@ -38,13 +38,9 @@ ENV PATH="/app/.venv/bin:$PATH"
 # Copy app code
 COPY . .
 
-# Preload Hugging Face model at build time
-RUN python -c "\
-from transformers import AutoModel; \
-import torch; \
-device='cpu'; \
-AutoModel.from_pretrained('jinaai/jina-embeddings-v3', trust_remote_code=True).to(device)\
-"
+# Download and verify the same cache used by the inference workers.
+RUN python -m app.prepare_model
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 
 # Expose port
 EXPOSE 8000

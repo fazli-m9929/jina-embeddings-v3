@@ -21,7 +21,7 @@ def test_get_models():
     """
     responce = client.get("/v1/models")
     assert responce.status_code == 200
-    assert responce.json().get("data", [])[0].get("id") == path.basename(settings.MODEL_PATH)
+    assert responce.json().get("data", [])[0].get("id") == settings.MODEL
 
 @pytest.mark.parametrize(
     "input_data, expected_status, expected_embeds", [
@@ -45,7 +45,7 @@ def test_embedding(input_data: dict, expected_status: int, expected_embeds: bool
     """
     Test the embedding encdponit with variuus parameter combinitions.
     """
-    responce = client.post("/v1/embeddings", json=input_data)
+    responce = client.post("/api/v1/embeddings", json=input_data)
     assert responce.status_code == expected_status
     if expected_embeds is not None:
         embeddings = responce.json().get("data", {})
