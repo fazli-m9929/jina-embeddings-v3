@@ -10,7 +10,9 @@ from .config import settings
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify-only", action="store_true", help="Use cached files only")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--download-only", action="store_true", help="Populate cache without verification")
+    mode.add_argument("--verify-only", action="store_true", help="Use cached files only")
     args = parser.parse_args()
     if args.verify_only:
         os.environ["HF_HUB_OFFLINE"] = "1"
@@ -23,6 +25,8 @@ def main():
         AutoModel.from_pretrained(
             settings.MODEL, trust_remote_code=True, use_safetensors=True
         )
+        if args.download_only:
+            return
         subprocess.run(
             [sys.executable, "-m", "app.prepare_model", "--verify-only"], check=True
         )
