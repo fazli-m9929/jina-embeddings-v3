@@ -20,9 +20,10 @@ def model(monkeypatch):
     monkeypatch.setattr(settings, "MODEL", "jinaai/" + local)
     monkeypatch.setattr(settings, "THREAD_NUM", 1)
     monkeypatch.setattr(routes, "_pool", None)
-    fake = Mock()
+    fake = Mock(spec_set=["encode", "roberta"])
     fake.encode.side_effect = lambda sentences, **kw: np.ones((len(sentences), kw.get("truncate_dim", 2)))
-    fake.tokenizer.return_value = {"input_ids": [[1, 2]]}
+    fake.roberta.tokenizer.init_kwargs = {"model_max_length": 8192}
+    fake.roberta.tokenizer.side_effect = lambda texts, **kw: {"input_ids": [[1, 2] for _ in texts]}
     monkeypatch.setattr(EmbeddingWorker, "__init__", lambda self, i: setattr(self, "model", fake))
     def submit(worker, texts, **kwargs):
         from concurrent.futures import Future
@@ -53,6 +54,7 @@ def test_legacy():
         response = client.post("/api/v1/embeddings", json={
             "model": settings.MODEL, "input": ["a", "b"], "dimentions": 64, "embedding_type": kind,
         })
+        assert response.json()["usage"] == {"prompt_tokens": 4, "total_tokens": 4}
         rows = response.json()["data"]
         assert [r["index"] for r in rows] == [0, 1]
         vector = rows[0]["embedding"]

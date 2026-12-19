@@ -30,11 +30,14 @@ def main():
 
     import numpy as np
 
-    from .model_loader import load_cached_model
+    from .model_loader import count_tokens, load_cached_model
 
     model = load_cached_model()
+    texts = ["Local embedding test"]
+    if count_tokens(model, texts) <= 0:
+        raise RuntimeError("Empty token count for nonempty input")
     for task in ("retrieval.query", "retrieval.passage"):
-        vectors = model.encode(sentences=["Local embedding test"], task=task, truncate_dim=512)
+        vectors = model.encode(sentences=texts, task=task, truncate_dim=512)
         if np.shape(vectors) != (1, 512) or not np.isfinite(vectors).all():
             raise RuntimeError(f"Invalid embedding for {task}")
         print(f"{settings.MODEL} offline check passed for {task}")

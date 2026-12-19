@@ -5,6 +5,7 @@ from queue import Queue
 from typing import List
 import numpy as np
 from .config import settings
+from .model_loader import count_tokens
 
 
 class _EmbeddingJob:
@@ -62,13 +63,7 @@ class EmbeddingWorker:
         options = {"task": task, "truncate_dim": dimensions, "truncation": truncate}
         options = {k: v for k, v in options.items() if v is not None}
         embeddings = self.model.encode(sentences=input_texts, **options)
-        tokenizer = self.model.tokenizer
-        tokens = tokenizer(
-            input_texts,
-            truncation=True if truncate is None else truncate,
-            max_length=tokenizer.init_kwargs.get("model_max_length", 8192),
-        )
-        count = sum(map(len, tokens["input_ids"]))
+        count = count_tokens(self.model, input_texts, truncate)
         if encoding_format == "base64":
             embeddings = [
                 base64.b64encode(np.asarray(row, dtype="<f4").tobytes()).decode("ascii")

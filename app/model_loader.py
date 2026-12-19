@@ -18,3 +18,16 @@ def load_cached_model():
         local_files_only=True,
         use_safetensors=True,
     ).eval()
+
+
+def count_tokens(model, texts, truncate=None):
+    # XLMRobertaLoRA delegates tokenization to its inner RoBERTa encoder.
+    tokenizer = getattr(model, "tokenizer", None)
+    if tokenizer is None:
+        tokenizer = model.roberta.tokenizer
+    tokens = tokenizer(
+        texts,
+        truncation=True if truncate is None else truncate,
+        max_length=tokenizer.init_kwargs.get("model_max_length", 8192),
+    )
+    return sum(map(len, tokens["input_ids"]))
