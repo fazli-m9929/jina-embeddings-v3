@@ -2,14 +2,27 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from pydantic.json_schema import SkipJsonSchema
+
+from .config import settings
+
+Dimensions = Literal[32, 64, 128, 256, 512, 768, 1024]
 Text = Annotated[str, Field(min_length=1)]
 
 
 class EmbeddingRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={"example": {
+            "model": settings.MODEL,
+            "input": "سلام",
+            "dimensions": 512,
+            "encoding_format": "float",
+        }},
+    )
     model: Text
     input: Text | list[Text] = Field(min_length=1)
-    dimensions: int | None = Field(default=None, gt=0, le=1024, strict=True)
+    dimensions: Dimensions | None = None
     encoding_format: Literal["float", "base64"] | None = None
     user: str | None = None
 
@@ -18,8 +31,10 @@ class EmbeddingRequest(BaseModel):
         "classification", "text-matching",
     ] | None = None
     truncate: bool | None = None
-    dimentions: int | None = Field(default=None, gt=0, le=1024, strict=True)
-    embedding_type: Literal["float32", "base64"] | None = None
+
+    # Accept historical wire names without advertising duplicate Swagger fields.
+    dimentions: SkipJsonSchema[Dimensions | None] = None
+    embedding_type: SkipJsonSchema[Literal["float32", "base64"] | None] = None
 
     @model_validator(mode="after")
     def normalize_legacy_fields(self):

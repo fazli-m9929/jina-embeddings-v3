@@ -47,7 +47,15 @@ async def get_models():
     }
 
 
-@router.post("/embeddings", response_model=EmbeddingResponse)
+@router.post(
+    "/embeddings",
+    response_model=EmbeddingResponse,
+    responses={
+        400: {"description": "Invalid embedding request"},
+        404: {"description": "Unknown local model"},
+        "4XX": {"description": "Client error"},
+    },
+)
 async def create_embeddings(req: EmbeddingRequest):
     if req.model not in {settings.MODEL, Path(settings.MODEL).name}:
         return error("Unknown local embedding model", 404, "model")

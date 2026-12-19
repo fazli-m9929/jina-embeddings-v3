@@ -72,7 +72,7 @@ def test_invalid(fields, status):
 
 def test_validation_errors():
     body = {"input": "hello"}
-    assert client.post("/api/v1/embeddings", json=body).status_code == 422
+    assert client.post("/api/v1/embeddings", json=body).status_code == 400
     assert client.post("/v1/embeddings", json=body).json()["error"]["param"] == "model"
 
 
@@ -82,3 +82,19 @@ def test_nonlocal_model_rejected(model):
     })
     assert response.status_code == 404
     model.encode.assert_not_called()
+
+
+@pytest.mark.parametrize("prefix", ["/v1", "/api/v1"])
+def test_openai_schema_and_dimensions(prefix, model):
+    schema = app.openapi()["components"]["schemas"]["EmbeddingRequest"]
+    assert {"dimentions", "embedding_type"}.isdisjoint(schema["properties"])
+    path = prefix + "/embeddings"
+    for key in ("dimensions", "dimentions"):
+        response = client.post(path, json={"model": local, "input": "سلام", key: 1})
+        assert response.status_code == 400
+        assert response.json()["error"]["param"] == key
+    model.encode.assert_not_called()
+    example = schema["example"]
+    response = client.post(path, json=example)
+    assert response.status_code == 200
+    assert len(response.json()["data"][0]["embedding"]) == example["dimensions"]

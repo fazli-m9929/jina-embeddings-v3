@@ -25,9 +25,9 @@ def test_get_models():
 
 @pytest.mark.parametrize(
     "input_data, expected_status, expected_embeds", [
-        ({"input": ["Hello world!"]}, 422, None), # Missing `model` 
-        ({"model": "jina-embeddings-v3"}, 422, None), # Missing `input` 
-        ({"model": "jina-embeddings-v3", "input": []}, 422, None), # Missing `input` list 
+        ({"input": ["Hello world!"]}, 400, None), # Missing `model`
+        ({"model": "jina-embeddings-v3"}, 400, None), # Missing `input`
+        ({"model": "jina-embeddings-v3", "input": []}, 400, None), # Missing `input` list
         ({"model": "jina-embeddings-v3", "input": ["Hello Wolrd!"]}, 200, True),
         ({"model": "jina-embeddings-v3", "input": ["Hello Wolrd!", "Hello mate!"]}, 200, True),
         ({"model": "jina-embeddings-v3", "input": ["Hello Wolrd!"], "task": "retrieval.query"}, 200, True),
@@ -51,7 +51,7 @@ def test_embedding(input_data: dict, expected_status: int, expected_embeds: bool
         embeddings = responce.json().get("data", {})
         assert embeddings[0].get("embedding") is not None
         assert len(embeddings) == len(input_data["input"])
-        
+
         if input_data.get("embedding_type") == "base64":
             assert isinstance(embeddings[0].get("embedding"), str)
         else:

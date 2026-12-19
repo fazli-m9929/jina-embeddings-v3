@@ -56,7 +56,7 @@ passage = embed("Berlin is in Germany.", "retrieval.passage")
 * Send a string or a list of strings. OpenAI token IDs are unsupported because
   Jina uses its own tokenizer. The optional `user` field is accepted and ignored.
 * Set `encoding_format` to `float` (default) or `base64` and optionally specify
-  `dimensions` from 1 to 1024. Responses include token usage and ordered vectors.
+  `dimensions` of 32, 64, 128, 256, 512, 768 or 1024. Responses include token usage and ordered vectors.
 * Jina tasks include `retrieval.query`, `retrieval.passage`, `classification`,
   `separation` and `text-matching`. In raw JSON, put `task` and `truncate`
   directly in the request body.
